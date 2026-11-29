@@ -1,12 +1,25 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
 import type FolderLimitEnhanced from "./main";
 
+export type ButtonPosition = "both" | "top" | "bottom";
+
+const BUTTON_POSITIONS: Record<ButtonPosition, string> = {
+  both: "フォルダの先頭と末尾",
+  top: "フォルダの先頭",
+  bottom: "フォルダの末尾",
+};
+
+function validPosition(value: unknown): value is ButtonPosition {
+  return typeof value === "string" && Object.hasOwn(BUTTON_POSITIONS, value);
+}
+
 export interface DisplaySettings {
   limit: number;
   showCount: boolean;
   showFolderCounts: boolean;
   includeSubfolders: boolean;
   showButton: boolean;
+  buttonPosition: ButtonPosition;
   rememberExpanded: boolean;
 }
 
@@ -16,6 +29,7 @@ export const DEFAULT_SETTINGS: DisplaySettings = {
   showFolderCounts: true,
   includeSubfolders: true,
   showButton: true,
+  buttonPosition: "both",
   rememberExpanded: true,
 };
 
@@ -41,6 +55,7 @@ export function readData(value: unknown): {
         ? data.includeSubfolders
         : DEFAULT_SETTINGS.includeSubfolders,
       showButton: typeof data.showButton === "boolean" ? data.showButton : DEFAULT_SETTINGS.showButton,
+      buttonPosition: validPosition(data.buttonPosition) ? data.buttonPosition : DEFAULT_SETTINGS.buttonPosition,
       rememberExpanded: typeof data.rememberExpanded === "boolean"
         ? data.rememberExpanded
         : DEFAULT_SETTINGS.rememberExpanded,
@@ -99,6 +114,15 @@ export class FolderLimitSettingTab extends PluginSettingTab {
       .setDesc("オフの場合、フォルダの右クリックメニューから切り替えられます。")
       .addToggle((toggle) => toggle.setValue(settings.showButton)
         .onChange((showButton) => owner.updateSettings({ showButton })));
+
+    new Setting(containerEl)
+      .setName("ボタンの位置")
+      .setDesc("展開・省略ボタンを表示する位置。先頭に置くと、末尾までスクロールせずに切り替えられます。")
+      .addDropdown((dropdown) => dropdown.addOptions(BUTTON_POSITIONS)
+        .setValue(settings.buttonPosition)
+        .onChange((value) => {
+          if (validPosition(value)) owner.updateSettings({ buttonPosition: value });
+        }));
 
     new Setting(containerEl)
       .setName("展開状態を記憶")

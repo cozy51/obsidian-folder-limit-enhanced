@@ -60,3 +60,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+.nav-files-container .folder-limit-enhanced-row.is-top {
+  padding-block-end: 4px;
+}
