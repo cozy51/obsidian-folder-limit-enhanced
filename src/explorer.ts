@@ -79,9 +79,12 @@ export class ToggleRow implements VirtualRow {
   };
   parent?: VirtualFolder;
 
-  constructor(doc: Document, readonly file: TFolder, private readonly activate: () => void) {
+  constructor(
+    doc: Document, readonly file: TFolder, readonly position: "top" | "bottom",
+    private readonly activate: () => void,
+  ) {
     this.el = doc.createElement("div");
-    this.el.className = "tree-item folder-limit-enhanced-row";
+    this.el.className = `tree-item folder-limit-enhanced-row is-${position}`;
     this.selfEl = doc.createElement("button");
     this.selfEl.type = "button";
     this.selfEl.className = "folder-limit-enhanced-toggle";
@@ -168,7 +171,7 @@ function wrap<T extends object, K extends keyof T>(
 
 /** Adapter for the built-in file-explorer virtual tree. */
 export class Explorer {
-  private readonly rows = new Map<TFolder, ToggleRow>();
+  private readonly rows = new Map<TFolder, { top?: ToggleRow; bottom?: ToggleRow }>();
   private readonly badges = new Map<TFolder, { row: VirtualRow; el: HTMLElement }>();
   private readonly cleanup: (() => void)[] = [];
   private readonly sortedItems: (folder: TFolder) => VirtualRow[];
@@ -233,7 +236,8 @@ export class Explorer {
     container.vChildren.setChildren(view.getSortedFolderItems(folder));
     const scroll = view.tree.infinityScroll;
     scroll.invalidate(container);
-    if (focus && this.rows.get(folder) === focus) {
+    const rows = this.rows.get(folder);
+    if (focus && (rows?.top === focus || rows?.bottom === focus)) {
       scroll.scrollIntoView(focus, 4);
       if (focus.selfEl.isConnected) focus.selfEl.focus({ preventScroll: true });
     }
@@ -297,20 +301,50 @@ export class Explorer {
       return visible ?? items;
     }
 
-    let toggle = this.rows.get(folder);
-    if (!toggle) {
-      const row = new ToggleRow(this.view.containerEl.ownerDocument, folder, () => {
+    let rows = this.rows.get(folder);
+    if (!rows) {
+      rows = {};
+      this.rows.set(folder, rows);
+    }
+    const position = settings.buttonPosition;
+    const label = actionLabel(settings, expanded, fileCount - limit);
+    const top = position === "bottom" ? this.dropToggle(rows, "top") : this.toggleFor(folder, rows, "top");
+    const bottom = position === "top" ? this.dropToggle(rows, "bottom") : this.toggleFor(folder, rows, "bottom");
+    visible ??= items.slice();
+    if (top) {
+      top.update(label, expanded);
+      visible.unshift(top);
+    }
+    if (bottom) {
+      bottom.update(label, expanded);
+      visible.push(bottom);
+    }
+    return visible;
+  }
+
+  private toggleFor(
+    folder: TFolder, rows: { top?: ToggleRow; bottom?: ToggleRow }, position: "top" | "bottom",
+  ): ToggleRow {
+    let row = rows[position];
+    if (!row) {
+      const created = new ToggleRow(this.view.containerEl.ownerDocument, folder, position, () => {
         if (this.active && !this.host.suspended()) {
-          this.host.setExpanded(folder, !this.host.expanded(folder.path), row);
+          this.host.setExpanded(folder, !this.host.expanded(folder.path), created);
         }
       });
-      this.rows.set(folder, row);
-      toggle = row;
+      rows[position] = row = created;
     }
-    toggle.update(actionLabel(settings, expanded, fileCount - limit), expanded);
-    visible ??= items.slice();
-    visible.push(toggle);
-    return visible;
+    return row;
+  }
+
+  private dropToggle(rows: { top?: ToggleRow; bottom?: ToggleRow }, position: "top" | "bottom"): undefined {
+    const row = rows[position];
+    if (row) {
+      this.clearHiddenSelection(row);
+      row.dispose();
+      delete rows[position];
+    }
+    return undefined;
   }
 
   private updateBadge(folder: TFolder, displayableCount: number): void {
@@ -376,10 +410,10 @@ export class Explorer {
   }
 
   private removeRow(folder: TFolder): void {
-    const row = this.rows.get(folder);
-    if (!row) return;
-    this.clearHiddenSelection(row);
-    row.dispose();
+    const rows = this.rows.get(folder);
+    if (!rows) return;
+    this.dropToggle(rows, "top");
+    this.dropToggle(rows, "bottom");
     this.rows.delete(folder);
   }
 }
