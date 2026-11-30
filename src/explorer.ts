@@ -63,9 +63,14 @@ interface ExplorerHost {
   setExpanded(folder: TFolder, expanded: boolean, focus?: ToggleRow): void;
 }
 
-export function actionLabel(settings: DisplaySettings, expanded: boolean, remaining: number): string {
-  if (expanded) return `▲ ${settings.limit}件表示に戻す`;
-  return settings.showCount ? `▼ 残り${remaining}件を表示` : "▼ 全件を表示";
+export function actionLabel(
+  settings: DisplaySettings, expanded: boolean, remaining: number, position: "top" | "bottom" = "top",
+): string {
+  // The bottom row mirrors the top one so the pair reads as an open/close bracket.
+  const up = expanded !== (position === "bottom");
+  const arrow = up ? "▲" : "▼";
+  if (expanded) return `${arrow} ${settings.limit}件表示に戻す`;
+  return settings.showCount ? `${arrow} 残り${remaining}件を表示` : `${arrow} 全件を表示`;
 }
 
 /** A leaf in the native virtual list. It is never registered as a file item. */
@@ -307,16 +312,16 @@ export class Explorer {
       this.rows.set(folder, rows);
     }
     const position = settings.buttonPosition;
-    const label = actionLabel(settings, expanded, fileCount - limit);
+    const remaining = fileCount - limit;
     const top = position === "bottom" ? this.dropToggle(rows, "top") : this.toggleFor(folder, rows, "top");
     const bottom = position === "top" ? this.dropToggle(rows, "bottom") : this.toggleFor(folder, rows, "bottom");
     visible ??= items.slice();
     if (top) {
-      top.update(label, expanded);
+      top.update(actionLabel(settings, expanded, remaining, "top"), expanded);
       visible.unshift(top);
     }
     if (bottom) {
-      bottom.update(label, expanded);
+      bottom.update(actionLabel(settings, expanded, remaining, "bottom"), expanded);
       visible.push(bottom);
     }
     return visible;
