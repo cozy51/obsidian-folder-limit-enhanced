@@ -225,7 +225,7 @@ export class Explorer {
   }
 
   remaining(folder: TFolder): number {
-    if (!this.active || this.host.suspended() || this.view.tree.filter) return 0;
+    if (!this.active || this.host.suspended() || this.view.tree.filter || this.exempt(folder)) return 0;
     let count = 0;
     for (const row of this.sortedItems(folder)) {
       if (this.countsAsFile(row)) count++;
@@ -269,13 +269,18 @@ export class Explorer {
     return this.view.navFileContainerEl.classList.contains("show-unsupported");
   }
 
+  /** Vault直下は設定でオンにしない限り件数制限の対象外。 */
+  private exempt(folder: TFolder): boolean {
+    return folder.isRoot() && !this.host.settings().limitRoot;
+  }
+
   private countsAsFile(row: VirtualRow): boolean {
     return row.file instanceof TFile && typeof row.shouldDisplay === "function" && row.shouldDisplay();
   }
 
   private limitItems(folder: TFolder, items: VirtualRow[]): VirtualRow[] {
     if (!this.active || !(folder instanceof TFolder)) return items;
-    if (this.host.suspended() || !Array.isArray(items)) {
+    if (this.host.suspended() || !Array.isArray(items) || this.exempt(folder)) {
       this.removeRow(folder);
       this.removeBadge(folder);
       return items;
@@ -396,7 +401,8 @@ export class Explorer {
 
   private revealLimitedFile(file: TAbstractFile): void {
     if (!this.active || this.host.suspended() || this.view.tree.filter
-      || !(file instanceof TFile) || !file.parent || this.host.expanded(file.parent.path)) return;
+      || !(file instanceof TFile) || !file.parent || this.exempt(file.parent)
+      || this.host.expanded(file.parent.path)) return;
     let count = 0;
     for (const row of this.sortedItems(file.parent)) {
       if (!this.countsAsFile(row)) continue;
