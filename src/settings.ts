@@ -15,6 +15,7 @@ function validPosition(value: unknown): value is ButtonPosition {
 
 export interface DisplaySettings {
   limit: number;
+  limitRoot: boolean;
   showCount: boolean;
   showFolderCounts: boolean;
   includeSubfolders: boolean;
@@ -25,6 +26,7 @@ export interface DisplaySettings {
 
 export const DEFAULT_SETTINGS: DisplaySettings = {
   limit: 20,
+  limitRoot: false,
   showCount: true,
   showFolderCounts: true,
   includeSubfolders: true,
@@ -47,6 +49,7 @@ export function readData(value: unknown): {
   return {
     settings: {
       limit: validLimit(data.limit) ? data.limit : DEFAULT_SETTINGS.limit,
+      limitRoot: typeof data.limitRoot === "boolean" ? data.limitRoot : DEFAULT_SETTINGS.limitRoot,
       showCount: typeof data.showCount === "boolean" ? data.showCount : DEFAULT_SETTINGS.showCount,
       showFolderCounts: typeof data.showFolderCounts === "boolean"
         ? data.showFolderCounts
@@ -90,6 +93,12 @@ export class FolderLimitSettingTab extends PluginSettingTab {
           text.setValue(String(owner.settings.limit));
         });
       });
+
+    new Setting(containerEl)
+      .setName("Vault直下にも適用")
+      .setDesc("オンの場合、Vaultのいちばん外側の階層にも表示件数の上限を適用します。オフの場合はすべて表示します。")
+      .addToggle((toggle) => toggle.setValue(settings.limitRoot)
+        .onChange((limitRoot) => owner.updateSettings({ limitRoot })));
 
     new Setting(containerEl)
       .setName("フォルダ名の横に件数を表示")
