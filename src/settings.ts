@@ -35,6 +35,54 @@ export const DEFAULT_SETTINGS: DisplaySettings = {
   rememberExpanded: true,
 };
 
+/** 上下分割の表示状態。既存の設定項目とは独立して data.json の `split` に保存する。 */
+export interface SplitState {
+  enabled: boolean;
+  /** 上側ペインが占める割合（0〜1）。 */
+  ratio: number;
+  upperScroll: number;
+  lowerScroll: number;
+  /** 下側ペインで標準の開閉により展開しているフォルダ。 */
+  lowerFolds: string[];
+  /** 下側ペインで件数制限を解除（全件表示）しているフォルダ。 */
+  lowerExpanded: string[];
+}
+
+export const DEFAULT_SPLIT_RATIO = 0.5;
+export const MIN_SPLIT_RATIO = 0.05;
+export const MAX_SPLIT_RATIO = 0.95;
+
+export function defaultSplitState(): SplitState {
+  return {
+    enabled: false, ratio: DEFAULT_SPLIT_RATIO, upperScroll: 0, lowerScroll: 0, lowerFolds: [], lowerExpanded: [],
+  };
+}
+
+function paths(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((path): path is string => typeof path === "string" && path.length > 0)
+    : [];
+}
+
+function scroll(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
+}
+
+export function readSplitState(value: unknown): SplitState {
+  const data = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const ratio = typeof data.ratio === "number" && Number.isFinite(data.ratio)
+    ? Math.min(MAX_SPLIT_RATIO, Math.max(MIN_SPLIT_RATIO, data.ratio))
+    : DEFAULT_SPLIT_RATIO;
+  return {
+    enabled: data.enabled === true,
+    ratio,
+    upperScroll: scroll(data.upperScroll),
+    lowerScroll: scroll(data.lowerScroll),
+    lowerFolds: paths(data.lowerFolds),
+    lowerExpanded: paths(data.lowerExpanded),
+  };
+}
+
 export function validLimit(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
@@ -42,6 +90,7 @@ export function validLimit(value: unknown): value is number {
 export function readData(value: unknown): {
   settings: DisplaySettings;
   expanded: string[];
+  split: SplitState;
 } {
   const data = value && typeof value === "object"
     ? value as Record<string, unknown>
@@ -63,9 +112,8 @@ export function readData(value: unknown): {
         ? data.rememberExpanded
         : DEFAULT_SETTINGS.rememberExpanded,
     },
-    expanded: Array.isArray(data.expanded)
-      ? data.expanded.filter((path): path is string => typeof path === "string" && path.length > 0)
-      : [],
+    expanded: paths(data.expanded),
+    split: readSplitState(data.split),
   };
 }
 
