@@ -76,32 +76,68 @@
   display: none;
 }
 
+/*
+ * 分割の外観はCSS変数で変更できます（CSSスニペットで body に上書き）。
+ * 例: body { --folder-limit-enhanced-split-lower-tint: transparent; }
+ */
+body {
+  --folder-limit-enhanced-split-divider-size: 6px;
+  --folder-limit-enhanced-split-divider-color: var(--background-modifier-border);
+  --folder-limit-enhanced-split-divider-grip-color: var(--text-faint);
+  --folder-limit-enhanced-split-divider-active-color: var(--interactive-accent);
+  --folder-limit-enhanced-split-lower-tint: color-mix(in srgb, var(--text-normal) 5%, transparent);
+}
+
+/* 下側ペインに薄い色を重ね、上側と区別する。テーマの背景色の上に重ねるため、ライト・ダークのどちらでも効く。 */
+.workspace-leaf-content.folder-limit-enhanced-split-lower > .nav-files-container {
+  background-image: linear-gradient(
+    var(--folder-limit-enhanced-split-lower-tint),
+    var(--folder-limit-enhanced-split-lower-tint)
+  );
+}
+
+/* 境界線は常に表示する。中央のつまみでドラッグできることを示す。 */
 .folder-limit-enhanced-split-divider {
   position: relative;
   flex: 0 0 auto;
-  height: 7px;
-  margin-block: -3px;
-  z-index: 1;
+  height: var(--folder-limit-enhanced-split-divider-size);
+  background-color: var(--folder-limit-enhanced-split-divider-color);
   cursor: row-resize;
   touch-action: none;
+  transition: background-color 0.1s ease-in-out;
+}
+
+/* つかみやすいよう、操作できる範囲を上下に広げる。 */
+.folder-limit-enhanced-split-divider::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block: -3px;
+  z-index: 1;
 }
 
 .folder-limit-enhanced-split-divider::after {
   content: "";
   position: absolute;
-  inset-inline: 0;
-  top: 3px;
-  height: 1px;
-  background: var(--divider-color);
-  transition: background-color 0.1s ease-in-out;
+  top: 50%;
+  left: 50%;
+  width: 28px;
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--folder-limit-enhanced-split-divider-grip-color);
+  transform: translate(-50%, -50%);
+}
+
+.folder-limit-enhanced-split-divider:hover,
+.folder-limit-enhanced-split-divider.is-dragging,
+.folder-limit-enhanced-split-divider:focus-visible {
+  background-color: var(--folder-limit-enhanced-split-divider-active-color);
 }
 
 .folder-limit-enhanced-split-divider:hover::after,
 .folder-limit-enhanced-split-divider.is-dragging::after,
 .folder-limit-enhanced-split-divider:focus-visible::after {
-  top: 2px;
-  height: 3px;
-  background: var(--interactive-accent);
+  background-color: var(--text-on-accent);
 }
 
 .folder-limit-enhanced-split-divider:focus-visible {

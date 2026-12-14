@@ -1,7 +1,7 @@
 {
   "id": "folder-limit-enhanced",
   "name": "Folder Limit Enhanced",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "minAppVersion": "1.15.1",
   "description": "Show file counts and limit the files displayed per folder in the built-in file explorer. Split the explorer into two independently scrolling panes.",
   "author": "Folder Limit Enhanced contributors",

@@ -1,6 +1,6 @@
 {
   "name": "folder-limit-enhanced",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "scripts": {
     "build": "tsc --noEmit && node esbuild.config.mjs"
