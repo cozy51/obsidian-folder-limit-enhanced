@@ -44,7 +44,7 @@ interface NativeTree {
   };
 }
 
-type ExplorerView = View & {
+export type ExplorerView = View & {
   ready: boolean;
   tree: NativeTree;
   navFileContainerEl: HTMLElement;
@@ -55,7 +55,7 @@ type ExplorerView = View & {
   startRenameFile(file: TAbstractFile): Promise<void>;
 };
 
-interface ExplorerHost {
+export interface ExplorerHost {
   settings(): DisplaySettings;
   folderCounts(folder: TFolder): FolderCounts | undefined;
   suspended(): boolean;
@@ -132,7 +132,7 @@ export class ToggleRow implements VirtualRow {
   private stopTreeEvent = (event: Event): void => event.stopPropagation();
 }
 
-function supportedView(view: View): view is ExplorerView {
+export function supportedView(view: View): view is ExplorerView {
   const candidate = view as Partial<ExplorerView>;
   const tree = candidate.tree;
   return typeof candidate.getSortedFolderItems === "function"
@@ -161,7 +161,7 @@ function nativeSorter(view: ExplorerView): ExplorerView["getSortedFolderItems"] 
 }
 
 /** Restore an instance method without overwriting subsequent changes by other plugins. */
-function wrap<T extends object, K extends keyof T>(
+export function wrap<T extends object, K extends keyof T>(
   target: T, key: K, factory: (original: T[K]) => T[K],
 ): () => void {
   const descriptor = Object.getOwnPropertyDescriptor(target, key);
