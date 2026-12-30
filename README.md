@@ -54,12 +54,25 @@ body {
 
 ## インストール
 
-対象はデスクトップ版Obsidian 1.15.1以降です。
+対象はデスクトップ版Obsidian 1.15.1以降です。元の **Folder Limit** を使用中の場合は、先にObsidianの「設定」→「コミュニティプラグイン」で無効にしてください。
 
-1. 元の **Folder Limit** を使用中の場合は、Obsidianの「設定」→「コミュニティプラグイン」で無効にします。
-2. Vaultの設定フォルダ（通常は `.obsidian`）内の `plugins` に `folder-limit-enhanced` フォルダを作成します。
-3. ビルド済みの `main.js`、`manifest.json`、`styles.css` を作成したフォルダにコピーします。
-4. Obsidianを再起動し、「設定」→「コミュニティプラグイン」で **Folder Limit Enhanced** を有効にします。
+### BRATでインストール・更新する
+
+[BRAT](https://github.com/TfTHacker/obsidian42-brat)を使うと、GitHubのReleaseからインストールと更新ができます。
+
+1. コミュニティプラグインから **BRAT** をインストールして有効にします。
+2. BRATの設定画面またはコマンドパレットから、ベータ版プラグインの追加（Add beta plugin）を開きます。
+3. リポジトリに `cozy51/obsidian-folder-limit-enhanced` を入力し、バージョンは最新版（Latest version）を選んで追加します。
+
+以後はコマンドパレットで「BRAT」を検索し、更新を確認して適用するコマンドを実行すると更新できます。BRATの設定で起動時の自動更新をONにすると、Obsidianの起動時に更新を確認します。特定のバージョンを選んで追加した場合は、そのバージョンに固定され、更新されません。
+
+手動でインストール済みの場合も同じ手順で追加できます。設定と展開状態（`data.json`）はそのまま残ります。
+
+### 手動でインストールする
+
+1. Vaultの設定フォルダ（通常は `.obsidian`）内の `plugins` に `folder-limit-enhanced` フォルダを作成します。
+2. [Release](https://github.com/cozy51/obsidian-folder-limit-enhanced/releases)から `main.js`、`manifest.json`、`styles.css` をダウンロードし、作成したフォルダにコピーします。
+3. Obsidianを再起動し、「設定」→「コミュニティプラグイン」で **Folder Limit Enhanced** を有効にします。
 
 ソースからビルドする場合は、Node.js 20以降を用意し、開発用の `folder-limit-enhanced` ディレクトリで次を実行します。ビルドは同じディレクトリに `main.js` を生成します。同梱の `manifest.json` と `styles.css` を合わせた3ファイルがインストール用です。
 
@@ -67,6 +80,13 @@ body {
 npm ci
 npm run build
 ```
+
+### 新しいバージョンを公開する
+
+1. `manifest.json`、`package.json`、`package-lock.json` のバージョンを同じ値に更新し、`CHANGELOG.md` に `## x.y.z` の節を追加します。
+2. `main` にマージすると、GitHub Actionsがビルドし、バージョンと同名のタグとReleaseを作成します。`CHANGELOG.md` の該当節がリリースノートになります。
+
+同じバージョンのReleaseがすでにある場合は何もしません。BRATはReleaseのバージョンで更新を判断するため、変更を配布するにはバージョンを上げる必要があります。
 
 ## 設定
 
