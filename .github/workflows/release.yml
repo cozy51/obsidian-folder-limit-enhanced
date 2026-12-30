@@ -1,0 +1,69 @@
+# mainのmanifest.jsonのバージョンに対応するReleaseがなければ作成する。
+# BRATはReleaseに添付されたmain.js・manifest.json・styles.cssを取得して更新する。
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: バージョンとReleaseの有無を確認
+        id: version
+        run: |
+          version=$(jq -er .version manifest.json)
+          package_version=$(jq -er .version package.json)
+          if [ "$version" != "$package_version" ]; then
+            echo "::error::manifest.json ($version) と package.json ($package_version) のバージョンが一致しません"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "::notice::Release $version は作成済みのためスキップします"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.version.outputs.exists == 'false'
+        with:
+          node-version: 22
+
+      - name: ビルド
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          npm ci
+          npm run build
+
+      - name: Releaseを作成
+        if: steps.version.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # CHANGELOG.mdから該当バージョンの節を取り出す
+          awk -v heading="## $VERSION" '
+            /^## / { found = ($0 == heading); next }
+            found
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          # BRATの要件に合わせ、タグ名はmanifest.jsonのバージョンと同じにする（先頭にvを付けない）
+          gh release create "$VERSION" main.js manifest.json styles.css \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md"
